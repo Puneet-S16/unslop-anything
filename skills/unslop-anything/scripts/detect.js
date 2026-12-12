@@ -5951,6 +5951,22 @@ const rules = [
       // prefersReducedMotion.current are the same guard under other names (#1096).
       if (/\buseReducedMotion(?:Config)?\s*\(|\busePrefer(?:s|red)ReducedMotion\s*\(|\bprefersReducedMotion\.current\b|\bAccessibilityInfo\.isReduceMotionEnabled\b|\bReduceMotion\./.test(unquoted)) return [];
       const hits = [];
+      // Svelte's built-in motion directives need a fallback too (#1369).
+      if (/\.svelte$/i.test(file)) {
+        const directive = /\s(?:transition|in|out):(?:fly|slide|scale|blur|fade|draw)(?=[\s=|/>])/y;
+        for (const tag of matches(/<[A-Za-z][\w.:-]*(?=[\s/>])/, unquoted)) {
+          let hit;
+          const end = walkTag(code, tag.index + tag[0].length, (index, quote) => {
+            if (quote || hit !== undefined) return;
+            directive.lastIndex = index;
+            if (directive.test(code)) hit = index + 1;
+          });
+          if (end !== -1 && hit !== undefined) {
+            hits.push(hit);
+            break;
+          }
+        }
+      }
       // Plain CSS: the first @keyframes block or animation: declaration.
       // Loading spinners are skipped like Tailwind animate-spin (#580): a rule
       // whose selectors all look like loading, and the @keyframes it names.
