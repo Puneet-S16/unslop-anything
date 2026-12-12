@@ -5954,17 +5954,21 @@ const rules = [
       // Svelte's built-in motion directives need a fallback too (#1369).
       if (/\.svelte$/i.test(file)) {
         const directive = /\s(?:transition|in|out):(?:fly|slide|scale|blur|fade|draw)(?=[\s=|/>])/y;
+        let resume = 0;
         for (const tag of matches(/<[A-Za-z][\w.:-]*(?=[\s/>])/, unquoted)) {
+          if (tag.index < resume) continue;
           let hit;
           const end = walkTag(code, tag.index + tag[0].length, (index, quote) => {
             if (quote || hit !== undefined) return;
             directive.lastIndex = index;
             if (directive.test(code)) hit = index + 1;
           });
-          if (end !== -1 && hit !== undefined) {
+          if (end === -1) break;
+          if (hit !== undefined) {
             hits.push(hit);
             break;
           }
+          resume = end + 1;
         }
       }
       // Plain CSS: the first @keyframes block or animation: declaration.
